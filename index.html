@@ -225,7 +225,7 @@ function fig(view,on){
   }
   return `<svg class="fig-m" viewBox="0 0 100 200" aria-hidden="true"><g class="bd">${base}</g><g class="mu">${m}</g></svg>`;
 }
-const RUN=`<svg class="fig-r" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".3" stroke-width="5"><path d="M6 40h22M2 56h20M8 72h16"/></g><g stroke-width="10"><path d="M64 30l-10 32"/><path d="M62 36l18 10 12-8"/><path d="M62 36l-16 8-6 14"/><path d="M54 62l20 12-4 22"/><path d="M54 62l-12 18-18 2"/></g><path d="M8 104h104" stroke-width="4" opacity=".3"/></g><circle cx="70" cy="16" r="10" fill="currentColor"/></svg>`;
+const RUN=`<svg class="fig-r" viewBox="0 0 120 112" aria-hidden="true"><g fill="currentColor"><ellipse cx="58" cy="106" rx="34" ry="4" opacity=".18"/><g stroke="currentColor" stroke-linecap="round" fill="none" opacity=".5"><path d="M61 33L47 44" stroke-width="10"/><path d="M47 44L41 58" stroke-width="8"/><path d="M57 62L45 81" stroke-width="15"/><path d="M45 81L25 84" stroke-width="11"/></g><ellipse cx="62" cy="46" rx="11" ry="19" transform="rotate(22 62 46)"/><circle cx="74" cy="15" r="10.5"/><g stroke="currentColor" stroke-linecap="round" fill="none"><path d="M57 62L77 73" stroke-width="15"/><path d="M77 73L73 96" stroke-width="11"/><path d="M73 97L83 99" stroke-width="7"/><path d="M68 33L82 45" stroke-width="10"/><path d="M82 45L93 35" stroke-width="8"/></g></g></svg>`;
 function figs(ms){const v=[];if(ms.some(m=>MUS[m][1]==='f'))v.push('f');if(ms.some(m=>MUS[m][1]==='b'))v.push('b');return v.map(x=>fig(x,ms)).join('')}
 
 const $=s=>document.querySelector(s);
