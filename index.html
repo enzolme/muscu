@@ -79,6 +79,10 @@ h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:0 0 10px}
 .x{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:26px;line-height:1}
 .row,.exnav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .row.one{grid-template-columns:1fr}
+.frees{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:4px}.frees button{min-height:54px;border:0;border-radius:14px;background:var(--c);color:var(--ct);font:700 19px 'Barlow Condensed',sans-serif}
+.kinds{display:flex;gap:6px;margin-top:10px}.kinds button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);font-weight:600}.kinds button[aria-pressed=true]{background:var(--c);color:var(--ct);border-color:var(--c)}
+.set.run{grid-template-columns:34px minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) 44px}.set.run input{font-size:20px}.sh.run{grid-template-columns:34px minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) 44px}
+.addex{margin-top:14px}.addex input{width:100%;height:52px;margin-top:4px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:500 17px Barlow,sans-serif;padding:0 12px}
 .prev{margin-top:18px;padding:16px;border-radius:16px;background:var(--card);border:1.5px dashed var(--line)}
 .prev h2{font-size:19px}
 .prev ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -178,7 +182,7 @@ form input,form select,.trow input,.edl input{width:100%;height:52px;margin-top:
 </nav>
 <script>
 {
-const PAL=[{c:'#d7263d',t:'#fff',a:'#d7263d'},{c:'#1b5fae',t:'#fff',a:'#1b5fae'},{c:'#e8b100',t:'#17181a',a:'#b38600'},{c:'#2e8b57',t:'#fff',a:'#2e8b57'},{c:'#55595f',t:'#fff',a:'#55595f'}];
+const PAL=[{c:'#d7263d',t:'#fff',a:'#d7263d'},{c:'#1b5fae',t:'#fff',a:'#1b5fae'},{c:'#e8b100',t:'#17181a',a:'#b38600'},{c:'#2e8b57',t:'#fff',a:'#2e8b57'},{c:'#55595f',t:'#fff',a:'#55595f'},{c:'#7b3fa0',t:'#fff',a:'#7b3fa0'}];
 const mk=(p,a)=>a.map((n,i)=>({id:p+i,name:n,sets:2}));
 const PUSH=['Développé incliné Smith machine','Military press','Développé couché','Extension triceps barre EZ à la poulie','Élévations latérales','Extension triceps au-dessus des épaules'];
 const PULL=['Rowing machine unilatéral','Curl biceps barre EZ à la poulie','Tirage vertical','Spider curl','Pull over','Crunch abdos'];
@@ -237,12 +241,22 @@ const pnum=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;const n
 const norm=s=>String(s||'').trim().toLowerCase();
 const pal=c=>PAL[((c|0)%PAL.length+PAL.length)%PAL.length];
 const tc=c=>`--c:${pal(c).c};--ct:${pal(c).t};--ca:${pal(c).a}`;
-const isDone=st=>st&&(st.w!=null||st.r!=null);
+const isDone=st=>st&&(st.w!=null||st.r!=null||st.t!=null||st.d!=null||st.n!=null);
+const FREE={renfo:{name:'Renforcement',c:3},athle:{name:'Athlétisme',c:5}};
+const pdur=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;if(v.includes(':')){const[a,b]=v.split(':');const m=parseFloat(a||'0'),x=parseFloat(b||'0');return isFinite(m)&&isFinite(x)?Math.round(m*60+x):null}const n=parseFloat(v);return isFinite(n)?Math.round(n):null};
+const fdurIn=t=>t==null?'':t>=60?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):String(t);
+const fdur=t=>t==null?'–':t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+String(t%60).padStart(2,'0'):'');
+function setTxt(k,st){
+  if(k==='run')return`${st.d!=null?fnum(st.d)+' m':'–'} × ${st.n!=null?fnum(st.n):'–'}${st.rest!=null?' · récup '+fdur(st.rest):''}`;
+  if(k==='time')return`${st.w!=null?fnum(st.w)+' kg · ':''}${fdur(st.t)}`;
+  return`${st.w!=null?fnum(st.w)+' kg':'–'} × ${st.r!=null?fnum(st.r):'–'}`;
+}
+const newSet=k=>k==='run'?{d:null,n:null,rest:null}:k==='time'?{w:null,t:null}:{w:null,r:null};
 function stamp(e){if(!e)return;const full=e.sets.length&&e.sets.every(isDone);if(full&&!e.done)e.done=Date.now();if(!e.sets.some(isDone))delete e.done}
 const ordered=ex=>ex.map((e,i)=>[e,i]).sort((a,b)=>{const x=a[0].done,y=b[0].done;if(x&&y)return x-y;if(x)return -1;if(y)return 1;return a[1]-b[1]}).map(p=>p[0]);
 const TABH={seance:'seance',cal:'calendrier',goals:'progression'};
 
-let bkMode=false,bkMsg=null,subOpen=false,cfg=clone(DEF),sess={},tab='seance',view='home',curId=null,exIdx=0,pickType=null,editMode=false,calM=null,calSel=null,confirmKey=null;
+let addKind='reps',bkMode=false,bkMsg=null,subOpen=false,cfg=clone(DEF),sess={},tab='seance',view='home',curId=null,exIdx=0,pickType=null,editMode=false,calM=null,calSel=null,confirmKey=null;
 
 const LK={cfg:'mu:cfg',sess:'mu:sessions',cur:'mu:cur'};
 function loadLocal(){try{const c=JSON.parse(localStorage.getItem(LK.cfg)||'null'),s=JSON.parse(localStorage.getItem(LK.sess)||'null'),cu=localStorage.getItem(LK.cur);if(c&&Array.isArray(c.types))cfg=c;if(s&&typeof s==='object'&&!Array.isArray(s))sess=s;if(cu&&sess[cu])curId=cu}catch(e){}if(!Array.isArray(cfg.goals))cfg.goals=[]}
@@ -283,33 +297,60 @@ function histOf(name,reps){
 /* ---------- Séance ---------- */
 function vHome(){
   const today=ymd(new Date());
-  if(!pickType||!typeOf(pickType)){let best=null,bd='9999';for(const t of cfg.types){if(!t.ex.length)continue;const l=lastOf(t.id),d=l?l.date:'0000';if(d<bd){bd=d;best=t.id}}pickType=best}
+  if(!pickType||!(typeOf(pickType)||FREE[pickType])){let best=null,bd='9999';for(const t of cfg.types){if(!t.ex.length)continue;const l=lastOf(t.id),d=l?l.date:'0000';if(d<bd){bd=d;best=t.id}}pickType=best}
   let h=`<h1>Séance du jour</h1><p class="sub">${esc(fdate(today))}</p>`;
   h+=sorted().filter(([,s])=>s.date===today).map(([id,s])=>{const all=s.ex.flatMap(e=>e.sets);return`<button class="resume" data-a="open" data-id="${esc(id)}" style="${tc(s.c)}"><span>Reprendre</span><b>${esc(s.name)}</b><i>${all.filter(isDone).length}/${all.length} séries</i></button>`}).join('');
   if(!cfg.types.length)h+='<p class="hint">Aucune séance définie. Crée-en une avec « Modifier les séances ».</p>';
-  h+='<div class="plates">'+cfg.types.map(t=>{const l=lastOf(t.id);return`<button class="plate${pickType===t.id?' on':''}" data-a="pick" data-id="${esc(t.id)}" style="${tc(t.c)}" aria-pressed="${pickType===t.id}">${(()=>{const ms=typeMus(t);return`<span class="pt"><b>${esc(t.name||'Sans nom')}</b>${ms.length?`<span class="pm">${ms.map(m=>MUS[m][0]).join(' · ')}</span>`:''}<small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'}</small></span>${ms.length?`<span class="pf">${figs(ms)}</span>`:''}`})()}</button>`}).join('')+'</div>';
-  const pt=typeOf(pickType);
+  h+='<div class="plates">'+cfg.types.map(t=>{const l=lastOf(t.id);return`<button class="plate${pickType===t.id?' on':''}" data-a="pick" data-id="${esc(t.id)}" style="${tc(t.c)}" aria-pressed="${pickType===t.id}">${(()=>{const ms=typeMus(t);return`<span class="pt"><b>${esc(t.name||'Sans nom')}</b>${ms.length?`<span class="pm">${ms.map(m=>MUS[m][0]).join(' · ')}</span>`:''}<small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'}</small></span>${ms.length?`<span class="pf">${figs(ms)}</span>`:''}`})()}</button>`}).join('')+Object.entries(FREE).map(([k,f])=>{const l=lastOf(k);return`<button class="plate${pickType===k?' on':''}" data-a="pick" data-id="${k}" style="${tc(f.c)}" aria-pressed="${pickType===k}"><span class="pt"><b>${f.name}</b><span class="pm">${k==='athle'?'Distance · Nombre · Récup':'Poids · Répétitions · Temps'}</span><small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'} · séance à composer</small></span></button>`}).join('')+'</div>';
+  const pt=typeOf(pickType)||FREE[pickType];
   h+=`<button class="big" data-a="start" ${pt?'':'disabled'}>${pt?'Lancer '+esc(pt.name):'Choisis une séance'}</button>`;
   return h+'<button class="ghost" data-a="edit">Modifier les séances</button><button class="ghost" data-a="backup">Sauvegarde et export</button>';
 }
 function vSess(){
   const s=curS();
   let h=`<div class="shead" style="${tc(s.c)}"><button class="back" data-a="home" aria-label="Retour">‹</button><div><b>${esc(s.name)}</b><span>${esc(fdate(s.date))}</span></div></div>`;
-  if(!s.ex.length)h+='<p class="hint">Cette séance ne contient aucun exercice. Ajoute-en dans « Modifier les séances ».</p>';
-  h+=`<ul class="exl" style="${tc(s.c)}">`+s.ex.map((e,i)=>{const d=e.sets.filter(isDone).length;return`<li><button data-a="ex" data-i="${i}" class="${d&&d>=e.sets.length?'ok':''}">${(()=>{const m=exMus(e,s.type);return m?fig(MUS[m][1],[m]):''})()}<span class="n">${esc(e.name)}${(()=>{const m=exMus(e,s.type);return m||e.sub?`<span class="ml">${m?MUS[m][0]:''}${e.sub?' · remplace '+esc(e.sub.name):''}</span>`:''})()}</span><span class="p">${d}/${e.sets.length} séries</span><span class="chev">›</span></button></li>`}).join('')+'</ul>';
+  if(!s.ex.length)h+=s.free?`<p class="hint">Ajoute ${s.free==='athle'?'ta première course':'ton premier exercice'} ci-dessous.</p>`:'<p class="hint">Cette séance ne contient aucun exercice. Ajoute-en dans « Modifier les séances ».</p>';
+  h+=`<ul class="exl" style="${tc(s.c)}">`+s.ex.map((e,i)=>{const d=e.sets.filter(isDone).length;return`<li><button data-a="ex" data-i="${i}" class="${d&&d>=e.sets.length?'ok':''}">${(()=>{const m=exMus(e,s.type);return m?fig(MUS[m][1],[m]):''})()}<span class="n">${esc(e.name)}${(()=>{const m=exMus(e,s.type);return m||e.sub?`<span class="ml">${m?MUS[m][0]:''}${e.sub?' · remplace '+esc(e.sub.name):''}</span>`:''})()}</span><span class="p">${e.k==='run'?(d?esc(e.sets.filter(isDone).map(st=>setTxt('run',st).split(' · ')[0]).join(' + ')):'à remplir'):`${d}/${e.sets.length} séries`}</span><span class="chev">›</span></button></li>`}).join('')+'</ul>';
+  if(s.free)h+=vAddEx(s);
   return h+'<button class="big" data-a="finish">Terminer la séance</button>';
+}
+function freeNames(kind,k){const seen=new Map();for(const[,x]of sorted().reverse())if(x.free===kind)for(const e of x.ex)if((e.k||'reps')===k){const n=String(e.name||'').trim();if(n&&!seen.has(norm(n)))seen.set(norm(n),n)}return[...seen.values()]}
+function vAddEx(s){
+  const run=s.free==='athle',k=run?'run':addKind,names=freeNames(s.free,k);
+  return`<form class="card addex" id="addexform" style="${tc(s.c)}"><h2>${run?'Ajouter une course':'Ajouter un exercice'}</h2>${run?'':`<div class="kinds">${[['reps','Poids × répétitions'],['time','Poids × temps']].map(([v,l])=>`<button type="button" data-a="akind" data-v="${v}" aria-pressed="${addKind===v}">${l}</button>`).join('')}</div>`}<label>${run?'Nom (ex. Fractionné, Côtes, Sprint)':'Nom de l’exercice'}<input name="n" list="addl" autocomplete="off" maxlength="60" ${run?'':'required'} placeholder="${run?'Fractionné':k==='time'?'ex. Planche':'ex. Pompes'}"></label><datalist id="addl">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>${names.length?`<div class="chips">${names.slice(0,6).map(n=>`<button type="button" data-a="addpick" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<button class="ghost primary">Ajouter</button></form>`;
+}
+function addFreeEx(name){
+  const s=curS();if(!s||!s.free)return;const run=s.free==='athle',k=run?'run':addKind;
+  name=String(name||'').trim().slice(0,60)||(run?'Course':'');if(!name)return;
+  const prev=sorted().reverse().map(([,x])=>x).find(x=>x.free===s.free&&x!==s&&x.ex.some(e=>norm(e.name)===norm(name)&&(e.k||'reps')===k));
+  const pe=prev&&prev.ex.find(e=>norm(e.name)===norm(name)&&(e.k||'reps')===k);
+  const n=pe?Math.max(1,pe.sets.length):run?1:3;
+  s.ex.push({id:'fx_'+rid(),name,k,sets:Array.from({length:n},()=>newSet(k))});
+  save('s:'+curId);exIdx=s.ex.length-1;view='ex';go('fwd');
 }
 function vEx(){
   const s=curS(),e=s.ex[exIdx];if(!e){view='sess';return vSess()}
   const prev=prevFor(curId,e);
   let h=`<div class="shead" style="${tc(s.c)}"><button class="back" data-a="sess" aria-label="Retour à la séance">‹</button><div><b>${esc(e.name)}</b><span>${e.sub?'Remplace '+esc(e.sub.name)+' · ':''}${esc(s.name)} · exercice ${exIdx+1}/${s.ex.length}</span></div></div>`;
-  h+=vSub(s,e);
+  if(!s.free)h+=vSub(s,e);
+  const K=e.k||'reps',ph=(p,f,d)=>p&&p[f]!=null?esc(f==='t'||f==='rest'?fdurIn(p[f]):fnum(p[f])):d;
+  const inp=(st,p,j,f,mode,d,lab,dur)=>`<input inputmode="${mode}" autocomplete="off" data-f="${f}" data-j="${j}" value="${esc(dur?fdurIn(st[f]):fnum(st[f]))}" placeholder="${ph(p,f,d)}" aria-label="${lab} ${j+1}">`;
+  const del=j=>`<button class="x" data-a="delset" data-j="${j}" aria-label="Supprimer la ligne ${j+1}" ${e.sets.length<2?'disabled':''}>×</button>`;
+  if(K==='run'){
+    h+='<div class="sets"><div class="sh run"><span></span><span>Distance (m)</span><span>Nombre</span><span>Récup (min:s)</span><span></span></div>';
+    h+=e.sets.map((st,j)=>{const p=prev&&prev.sets[j];return`<div class="set run"><span class="num">${j+1}</span>${inp(st,p,j,'d','decimal','m','Distance bloc')}${inp(st,p,j,'n','numeric','×','Nombre bloc')}${inp(st,p,j,'rest','text','facult.','Récupération bloc',1)}${del(j)}</div>`}).join('')+'</div>';
+  }else if(K==='time'){
+    h+='<div class="sets"><div class="sh"><span>Série</span><span>Poids (kg)</span><span>Temps (min:s)</span><span></span></div>';
+    h+=e.sets.map((st,j)=>{const p=prev&&prev.sets[j];return`<div class="set"><span class="num">${j+1}</span>${inp(st,p,j,'w','decimal','PDC','Poids série')}${inp(st,p,j,'t','text','1:00','Temps série',1)}${del(j)}</div>`}).join('')+'</div>';
+  }else{
   h+='<div class="sets"><div class="sh"><span>Série</span><span>Poids (kg)</span><span>Répétitions</span><span></span></div>';
   h+=e.sets.map((st,j)=>{const p=prev&&prev.sets[j];return`<div class="set"><span class="num">${j+1}</span><input inputmode="decimal" autocomplete="off" data-f="w" data-j="${j}" value="${esc(fnum(st.w))}" placeholder="${p&&p.w!=null?esc(fnum(p.w)):'kg'}" aria-label="Poids série ${j+1}"><input inputmode="numeric" autocomplete="off" data-f="r" data-j="${j}" value="${esc(fnum(st.r))}" placeholder="${p&&p.r!=null?esc(fnum(p.r)):'rép.'}" aria-label="Répétitions série ${j+1}"><button class="x" data-a="delset" data-j="${j}" aria-label="Supprimer la série ${j+1}" ${e.sets.length<2?'disabled':''}>×</button></div>`}).join('')+'</div>';
-  h+=`<div class="row${prev?'':' one'}"><button class="ghost" data-a="addset">+ Série</button>${prev?'<button class="ghost" data-a="copyprev">Copier la dernière fois</button>':''}</div>`;
+  }
+  h+=`<div class="row${prev?'':' one'}"><button class="ghost" data-a="addset">${K==='run'?'+ Bloc':'+ Série'}</button>${prev?'<button class="ghost" data-a="copyprev">Copier la dernière fois</button>':''}</div>`;
   if(prev){
-    h+=`<section class="prev"><h2>Dernière séance ${esc(s.name)} · ${esc(fdate(prev.date,{weekday:'short',day:'numeric',month:'short'}))}</h2><ol>`+prev.sets.map((p,j)=>{const[t,c]=cmp(e.sets[j],p);return`<li><span>${j+1}</span><b>${p.w!=null?esc(fnum(p.w))+' kg':'–'}</b><i>× ${p.r!=null?esc(fnum(p.r)):'–'}</i><em class="cmp ${c}" id="c${j}">${esc(t)}</em></li>`}).join('')+'</ol></section>';
+    h+=`<section class="prev"><h2>Dernière séance ${esc(s.name)} · ${esc(fdate(prev.date,{weekday:'short',day:'numeric',month:'short'}))}</h2><ol>`+prev.sets.map((p,j)=>{if(K!=='reps')return`<li><span>${j+1}</span><b style="grid-column:2/5">${esc(setTxt(K,p))}</b></li>`;const[t,c]=cmp(e.sets[j],p);return`<li><span>${j+1}</span><b>${p.w!=null?esc(fnum(p.w))+' kg':'–'}</b><i>× ${p.r!=null?esc(fnum(p.r)):'–'}</i><em class="cmp ${c}" id="c${j}">${esc(t)}</em></li>`}).join('')+'</ol></section>';
   }else h+=`<section class="prev"><h2>Dernière fois</h2><p class="sub" style="margin:0">${e.sub?'Première fois que tu fais cet exercice : ses chiffres seront gardés à part pour la prochaine fois.':`Rien d’enregistré pour cet exercice lors d’une séance ${esc(s.name)} précédente.`}</p></section>`;
+  if(s.free)h+=`<button class="ghost danger" data-a="delfx">${confirmKey==='fx'+exIdx?'Toucher encore pour retirer':'Retirer cet exercice de la séance'}</button>`;
   h+='<div class="exnav">'+(exIdx>0?'<button class="ghost" data-a="pex">‹ Précédent</button>':'<span></span>')+(exIdx<s.ex.length-1?'<button class="ghost" data-a="nex">Suivant ›</button>':'<button class="ghost" data-a="sess">Fin des exercices</button>')+'</div>';
   return h;
 }
@@ -407,11 +448,11 @@ function vCal(){
   h+=['L','M','M','J','V','S','D'].map(d=>`<span class="wd">${d}</span>`).join('')+'<span></span>'.repeat(off);
   for(let d=1;d<=nd;d++){const ds=pre+String(d).padStart(2,'0'),ids=by[ds]||[],s=ids.length?sess[ids[0]]:null;
     h+=`<button class="day${s?' has':''}${ds===today?' today':''}${ds===calSel?' sel':''}" data-a="day" data-d="${ds}" ${s?`style="${tc(s.c)}"`:''} aria-label="${esc(fdate(ds))}${s?', '+ids.length+' séance(s)':''}">${d}${ids.length>1?`<em>${ids.length}</em>`:''}</button>`}
-  h+='</div><div class="legend">'+cfg.types.map(t=>`<span style="${tc(t.c)}"><i></i>${esc(t.name)}</span>`).join('')+'</div>';
+  h+='</div><div class="legend">'+cfg.types.map(t=>`<span style="${tc(t.c)}"><i></i>${esc(t.name)}</span>`).join('')+Object.values(FREE).map(f=>`<span style="${tc(f.c)}"><i></i>${f.name}</span>`).join('')+'</div>';
   if(!calSel)return h+'<p class="hint det">Touche un jour coloré pour voir le détail de la séance.</p>';
   const ids=by[calSel]||[];
   if(!ids.length)return h+`<p class="hint det">Pas de séance le ${esc(fdate(calSel))}.</p>`;
-  return h+ids.map(id=>{const s=sess[id];return`<section class="card det"><div class="dhead"><span class="badge" style="${tc(s.c)}">${esc(s.name)}</span><span class="sub" style="margin:0">${esc(fdate(s.date,{weekday:'long',day:'numeric',month:'short'}))}</span></div><ul class="dl">${ordered(s.ex).map(e=>{const d=e.sets.filter(isDone);return`<li><b>${esc(e.name)}${e.sub?` <small class="subtag">à la place de ${esc(e.sub.name)}</small>`:''}</b><span>${d.length?d.map(st=>`${st.w!=null?esc(fnum(st.w))+' kg':'–'} × ${st.r!=null?esc(fnum(st.r)):'–'}`).join(' · '):'Non fait'}</span></li>`}).join('')}</ul><div class="row"><button class="ghost" data-a="open" data-id="${esc(id)}">Ouvrir / modifier</button><button class="ghost danger" data-a="delsess" data-id="${esc(id)}">${confirmKey==='s'+id?'Confirmer ?':'Supprimer'}</button></div></section>`}).join('');
+  return h+ids.map(id=>{const s=sess[id];return`<section class="card det"><div class="dhead"><span class="badge" style="${tc(s.c)}">${esc(s.name)}</span><span class="sub" style="margin:0">${esc(fdate(s.date,{weekday:'long',day:'numeric',month:'short'}))}</span></div><ul class="dl">${ordered(s.ex).map(e=>{const d=e.sets.filter(isDone);return`<li><b>${esc(e.name)}${e.sub?` <small class="subtag">à la place de ${esc(e.sub.name)}</small>`:''}</b><span>${d.length?d.map(st=>esc(setTxt(e.k,st))).join(e.k==='run'?' + ':' · '):'Non fait'}</span></li>`}).join('')}</ul><div class="row"><button class="ghost" data-a="open" data-id="${esc(id)}">Ouvrir / modifier</button><button class="ghost danger" data-a="delsess" data-id="${esc(id)}">${confirmKey==='s'+id?'Confirmer ?':'Supprimer'}</button></div></section>`}).join('');
 }
 
 /* ---------- Objectifs ---------- */
@@ -445,7 +486,7 @@ function morph(card,old){
     const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);el.textContent=`${fnum(Math.round((fw+(tw-fw)*e)*2)/2)} kg × ${Math.round(fr+(tr-fr)*e)}`;if(k<1)requestAnimationFrame(step);else el.textContent=to};requestAnimationFrame(step)});
 }
 const met=st=>st.w!=null?st.w*(1+(st.r||1)/30):(st.r||0);
-function progData(){const m=new Map();for(const[sid,s]of sorted())for(const e of s.ex){if(e.sub)continue;const ds=e.sets.filter(isDone);if(!ds.length)continue;const k=norm(e.name);let o=m.get(k);if(!o){o={k,name:String(e.name).trim(),hist:[],c:s.c,type:s.type};m.set(k,o)}o.c=s.c;o.type=s.type;o.hist.push({id:sid,x:!!e.nop,date:s.date,sets:ds,best:Math.max(...ds.map(met))})}
+function progData(){const m=new Map();for(const[sid,s]of sorted())for(const e of s.ex){if(e.sub||e.k==='time'||e.k==='run')continue;const ds=e.sets.filter(isDone);if(!ds.length)continue;const k=norm(e.name);let o=m.get(k);if(!o){o={k,name:String(e.name).trim(),hist:[],c:s.c,type:s.type};m.set(k,o)}o.c=s.c;o.type=s.type;o.hist.push({id:sid,x:!!e.nop,date:s.date,sets:ds,best:Math.max(...ds.map(met))})}
   const out=[...m.values()];
   for(const o of out){o.inc=o.hist.filter(h=>!h.x);const cnt=[];for(const h of o.inc)h.sets.forEach((_,j)=>cnt[j]=(cnt[j]||0)+1);o.mx=cnt.length;o.V=cnt.map((c,j)=>c>=Math.max(2,Math.ceil(o.inc.length/2))?j:-1).filter(j=>j>=0);if(!o.V.length)o.V=[0];
     for(const h of o.hist){const v=o.V.filter(j=>h.sets[j]).map(j=>met(h.sets[j]));h.score=v.length?v.reduce((a,b)=>a+b,0)/v.length:met(h.sets[0])}}
@@ -462,10 +503,10 @@ function vProg(){
     const ps=multi.map(ppct),up=ps.filter(x=>x>0.5).length,dn=ps.filter(x=>x<-0.5).length,eq=ps.length-up-dn,avg=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:0;
     h+=`<section class="card psum"><div class="pstats"><div><strong>${up}</strong><span>en progrès</span></div><div><strong>${eq}</strong><span>stables</span></div><div><strong>${dn}</strong><span>en baisse</span></div></div>${ps.length?`<p class="pavg">Tendance moyenne de force : <b class="${avg>=0?'up':'down'}">${avg>=0?'+':'−'}${esc(fnum(Math.round(Math.abs(avg)*10)/10))} %</b></p>`:''}</section>`;
     const order=cfg.types.map(t=>t.id),groups=new Map();
-    for(const p of P){const k=order.includes(p.type)?p.type:'_';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
+    for(const p of P){const k=order.includes(p.type)?p.type:p.type==='renfo'?'renfo':'_';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
     const keys=[...groups.keys()].sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
     for(const k of keys){const t=typeOf(k),list=groups.get(k);
-      h+=`<h2 class="pg" style="${tc(t?t.c:list[0].c)}"><i></i>${esc(t?t.name:'Autres exercices')}</h2>`;
+      h+=`<h2 class="pg" style="${tc(t?t.c:list[0].c)}"><i></i>${esc(t?t.name:k==='renfo'?'Renforcement':'Autres exercices')}</h2>`;
       h+=list.map(p=>{const H=p.inc.length?p.inc:p.hist,f=H[0],l=H[H.length-1],a=f.sets[0],b=l.sets[0],n=p.inc.length,nx=p.hist.length-n;
         let c=`<section class="card pcard" style="${tc(p.c)}"><div class="gh"><b>${esc(p.name)}</b><span class="pn">${n} séance${n>1?'s':''}${nx?` · ${nx} exclue${nx>1?'s':''}`:''}</span></div>`;
         if(p.hist.length<2)return c+`<p class="pmeta">Première fois le ${esc(fshort(f.date))} : ${esc(pfmt(a))}. Refais-le pour voir ta progression.</p></section>`;
@@ -490,6 +531,14 @@ function go(k='fade'){if(k!=='up')subOpen=false;render();window.scrollTo(0,0);an
 function rerender(){const a=document.activeElement;if(a&&main.contains(a)&&a.matches('input,select'))return;render()}
 function setTab(t,k='fade'){tab=t;try{history.replaceState(null,'','#'+TABH[t])}catch(e){location.hash=TABH[t]}go(k)}
 function openS(id){if(!sess[id])return;curId=id;view='sess';editMode=false;saveLocal();if(tab!=='seance')setTab('seance','fwd');else go('fwd')}
+function startFree(kind){
+  const f=FREE[kind];if(!f)return;
+  const today=ymd(new Date()),ex=Object.entries(sess).find(([,s])=>s.date===today&&s.free===kind);
+  if(ex)return openS(ex[0]);
+  const id=today+'_'+rid();
+  sess[id]={date:today,type:kind,free:kind,name:f.name,c:f.c,started:Date.now(),ex:[]};
+  save('s:'+id);openS(id);
+}
 function start(tid){
   const t=typeOf(tid);if(!t)return;
   const today=ymd(new Date()),ex=Object.entries(sess).find(([,s])=>s.date===today&&s.type===tid);
@@ -503,10 +552,14 @@ document.querySelector('.tabs').addEventListener('click',ev=>{const b=ev.target.
 main.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,ti=+b.dataset.t,ei=+b.dataset.e;
-  if(a!=='deltype'&&a!=='delsess'&&a!=='unsub')confirmKey=null;
+  if(a!=='deltype'&&a!=='delsess'&&a!=='unsub'&&a!=='delfx')confirmKey=null;
   switch(a){
     case'pick':pickType=b.dataset.id;render();break;
-    case'start':if(pickType)start(pickType);break;
+    case'start':if(pickType)(FREE[pickType]?startFree(pickType):start(pickType));break;
+    case'free':startFree(b.dataset.k);break;
+    case'akind':addKind=b.dataset.v;render();{const f=main.querySelector('#addexform');if(f)f.scrollIntoView({block:'nearest'})}break;
+    case'addpick':addFreeEx(b.dataset.n);break;
+    case'delfx':{const s=curS();if(!s||!s.free)break;if(confirmKey!=='fx'+exIdx){confirmKey='fx'+exIdx;render();break}confirmKey=null;s.ex.splice(exIdx,1);exIdx=Math.max(0,exIdx-1);view='sess';save('s:'+curId);go('back');break}
     case'open':openS(b.dataset.id);break;
     case'home':curId=null;view='home';saveLocal();go('back');break;
     case'finish':curId=null;view='home';pickType=null;saveLocal();flushAll();go('back');break;
@@ -514,9 +567,9 @@ main.addEventListener('click',ev=>{
     case'sess':view='sess';go('back');break;
     case'nex':exIdx++;go('fwd');break;
     case'pex':exIdx=Math.max(0,exIdx-1);go('back');break;
-    case'addset':{const e=curEx();if(e){e.sets.push({w:null,r:null});save('s:'+curId);render();const r=main.querySelectorAll('.set');anim(r[r.length-1],'up')}break}
+    case'addset':{const e=curEx();if(e){e.sets.push(newSet(e.k));save('s:'+curId);render();const r=main.querySelectorAll('.set');anim(r[r.length-1],'up')}break}
     case'delset':{const e=curEx();if(e&&e.sets.length>1){e.sets.splice(+b.dataset.j,1);stamp(e);save('s:'+curId);render()}break}
-    case'copyprev':{const e=curEx(),p=prevFor(curId,e);if(p){p.sets.forEach((ps,j)=>{if(!e.sets[j])e.sets.push({w:null,r:null});const st=e.sets[j];if(st.w==null)st.w=ps.w;if(st.r==null)st.r=ps.r});stamp(e);save('s:'+curId);render()}break}
+    case'copyprev':{const e=curEx(),p=prevFor(curId,e);if(p){p.sets.forEach((ps,j)=>{if(!e.sets[j])e.sets.push(newSet(e.k));const st=e.sets[j];for(const f in ps)if(st[f]==null)st[f]=ps[f]});stamp(e);save('s:'+curId);render()}break}
     case'edit':editMode=true;go('fwd');break;
     case'doneedit':editMode=false;go('back');break;
     case'backup':bkMode=true;bkMsg=null;go('fwd');break;
@@ -549,7 +602,7 @@ main.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.dataset.f&&curId){
     const e=curEx(),j=+t.dataset.j;if(!e||!e.sets[j])return;
-    e.sets[j][t.dataset.f]=pnum(t.value);stamp(e);save('s:'+curId);
+    const f=t.dataset.f;e.sets[j][f]=(f==='t'||f==='rest')?pdur(t.value):pnum(t.value);stamp(e);save('s:'+curId);
     const el=document.getElementById('c'+j);if(el){const p=prevFor(curId,e),[tx,c]=cmp(e.sets[j],p&&p.sets[j]);el.textContent=tx;el.className='cmp '+c}
   }else if(t.dataset.k==='tname'){cfg.types[+t.dataset.t].name=t.value;saveCfg()}
   else if(t.dataset.k==='ename'){cfg.types[+t.dataset.t].ex[+t.dataset.e].name=t.value;saveCfg()}
@@ -558,7 +611,7 @@ main.addEventListener('input',ev=>{
 main.addEventListener('change',ev=>{const t=ev.target;if(t.id!=='bkfile'||!t.files||!t.files[0])return;const f=t.files[0];f.text().then(doImport,()=>bkSay('Lecture du fichier impossible.','err'))});
 main.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset.f){const ins=[...main.querySelectorAll('input[data-f]')],i=ins.indexOf(ev.target);if(ins[i+1]){ev.preventDefault();ins[i+1].focus()}else ev.target.blur()}});
 main.addEventListener('submit',ev=>{
-  ev.preventDefault();if(ev.target.id==='subform'){doSub(new FormData(ev.target).get('n'));return}const f=new FormData(ev.target),ex=String(f.get('ex')||''),kg=pnum(f.get('kg')),reps=Math.max(1,Math.round(pnum(f.get('reps'))||1));
+  ev.preventDefault();if(ev.target.id==='subform'){doSub(new FormData(ev.target).get('n'));return}if(ev.target.id==='addexform'){addFreeEx(new FormData(ev.target).get('n'));return}const f=new FormData(ev.target),ex=String(f.get('ex')||''),kg=pnum(f.get('kg')),reps=Math.max(1,Math.round(pnum(f.get('reps'))||1));
   if(!ex||kg==null||kg<=0)return;
   const hi=histOf(ex,reps);
   cfg.goals.push({id:rid(),ex,kg,reps,base:hi.length?Math.max(...hi.map(x=>x.best)):null,created:ymd(new Date())});
