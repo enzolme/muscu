@@ -46,7 +46,7 @@ h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:0 0 10px}
 .plate{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:104px;padding:12px 16px 12px 20px;border:0;border-radius:18px;background:var(--c);color:var(--ct);text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .15s}
 .plate b{font:700 30px/1 'Barlow Condensed',sans-serif;overflow-wrap:anywhere}
 .plate .pt{display:flex;flex-direction:column;gap:6px;flex:1}.plate .pm{font-size:14px;font-weight:600;opacity:.95}
-.plate .pf{display:flex;gap:2px;flex:none;color:var(--ct)}.plate .fig-m{width:46px;height:92px}
+.plate .fig-r{width:96px;height:88px}.plate .pf{display:flex;gap:2px;flex:none;color:var(--ct)}.plate .fig-m{width:46px;height:92px}
 .fig-m .bd{fill:currentColor;opacity:.16}.fig-m .mu g{fill:currentColor;opacity:.26}.fig-m .mu g.on{opacity:1}
 .exl .fig-m{flex:none;width:34px;height:68px;color:var(--ca)}
 .exl .ml{display:block;font-size:13px;font-weight:600;color:var(--ca);margin-top:1px}
@@ -182,7 +182,7 @@ form input,form select,.trow input,.edl input{width:100%;height:52px;margin-top:
 </nav>
 <script>
 {
-const PAL=[{c:'#d7263d',t:'#fff',a:'#d7263d'},{c:'#1b5fae',t:'#fff',a:'#1b5fae'},{c:'#e8b100',t:'#17181a',a:'#b38600'},{c:'#2e8b57',t:'#fff',a:'#2e8b57'},{c:'#55595f',t:'#fff',a:'#55595f'},{c:'#7b3fa0',t:'#fff',a:'#7b3fa0'}];
+const PAL=[{c:'#d7263d',t:'#fff',a:'#d7263d'},{c:'#1b5fae',t:'#fff',a:'#1b5fae'},{c:'#e8b100',t:'#17181a',a:'#b38600'},{c:'#2e8b57',t:'#fff',a:'#2e8b57'},{c:'#55595f',t:'#fff',a:'#55595f'},{c:'#b9a6e8',t:'#1c1530',a:'#6d4fc2'},{c:'#1e9aa0',t:'#fff',a:'#1a8a90'}];
 const mk=(p,a)=>a.map((n,i)=>({id:p+i,name:n,sets:2}));
 const PUSH=['Développé incliné Smith machine','Military press','Développé couché','Extension triceps barre EZ à la poulie','Élévations latérales','Extension triceps au-dessus des épaules'];
 const PULL=['Rowing machine unilatéral','Curl biceps barre EZ à la poulie','Tirage vertical','Spider curl','Pull over','Crunch abdos'];
@@ -225,6 +225,7 @@ function fig(view,on){
   }
   return `<svg class="fig-m" viewBox="0 0 100 200" aria-hidden="true"><g class="bd">${base}</g><g class="mu">${m}</g></svg>`;
 }
+const RUN=`<svg class="fig-r" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".3" stroke-width="5"><path d="M6 40h22M2 56h20M8 72h16"/></g><g stroke-width="10"><path d="M64 30l-10 32"/><path d="M62 36l18 10 12-8"/><path d="M62 36l-16 8-6 14"/><path d="M54 62l20 12-4 22"/><path d="M54 62l-12 18-18 2"/></g><path d="M8 104h104" stroke-width="4" opacity=".3"/></g><circle cx="70" cy="16" r="10" fill="currentColor"/></svg>`;
 function figs(ms){const v=[];if(ms.some(m=>MUS[m][1]==='f'))v.push('f');if(ms.some(m=>MUS[m][1]==='b'))v.push('b');return v.map(x=>fig(x,ms)).join('')}
 
 const $=s=>document.querySelector(s);
@@ -242,7 +243,7 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const pal=c=>PAL[((c|0)%PAL.length+PAL.length)%PAL.length];
 const tc=c=>`--c:${pal(c).c};--ct:${pal(c).t};--ca:${pal(c).a}`;
 const isDone=st=>st&&(st.w!=null||st.r!=null||st.t!=null||st.d!=null||st.n!=null);
-const FREE={renfo:{name:'Renforcement',c:3},athle:{name:'Athlétisme',c:5}};
+const FREE={athle:{name:'Athlétisme',c:5},renfo:{name:'Renforcement',c:6}};
 const pdur=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;if(v.includes(':')){const[a,b]=v.split(':');const m=parseFloat(a||'0'),x=parseFloat(b||'0');return isFinite(m)&&isFinite(x)?Math.round(m*60+x):null}const n=parseFloat(v);return isFinite(n)?Math.round(n):null};
 const fdurIn=t=>t==null?'':t>=60?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):String(t);
 const fdur=t=>t==null?'–':t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+String(t%60).padStart(2,'0'):'');
@@ -301,7 +302,7 @@ function vHome(){
   let h=`<h1>Séance du jour</h1><p class="sub">${esc(fdate(today))}</p>`;
   h+=sorted().filter(([,s])=>s.date===today).map(([id,s])=>{const all=s.ex.flatMap(e=>e.sets);return`<button class="resume" data-a="open" data-id="${esc(id)}" style="${tc(s.c)}"><span>Reprendre</span><b>${esc(s.name)}</b><i>${all.filter(isDone).length}/${all.length} séries</i></button>`}).join('');
   if(!cfg.types.length)h+='<p class="hint">Aucune séance définie. Crée-en une avec « Modifier les séances ».</p>';
-  h+='<div class="plates">'+cfg.types.map(t=>{const l=lastOf(t.id);return`<button class="plate${pickType===t.id?' on':''}" data-a="pick" data-id="${esc(t.id)}" style="${tc(t.c)}" aria-pressed="${pickType===t.id}">${(()=>{const ms=typeMus(t);return`<span class="pt"><b>${esc(t.name||'Sans nom')}</b>${ms.length?`<span class="pm">${ms.map(m=>MUS[m][0]).join(' · ')}</span>`:''}<small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'}</small></span>${ms.length?`<span class="pf">${figs(ms)}</span>`:''}`})()}</button>`}).join('')+Object.entries(FREE).map(([k,f])=>{const l=lastOf(k);return`<button class="plate${pickType===k?' on':''}" data-a="pick" data-id="${k}" style="${tc(f.c)}" aria-pressed="${pickType===k}"><span class="pt"><b>${f.name}</b><span class="pm">${k==='athle'?'Distance · Nombre · Récup':'Poids · Répétitions · Temps'}</span><small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'} · séance à composer</small></span></button>`}).join('')+'</div>';
+  h+='<div class="plates">'+cfg.types.map(t=>{const l=lastOf(t.id);return`<button class="plate${pickType===t.id?' on':''}" data-a="pick" data-id="${esc(t.id)}" style="${tc(t.c)}" aria-pressed="${pickType===t.id}">${(()=>{const ms=typeMus(t);return`<span class="pt"><b>${esc(t.name||'Sans nom')}</b>${ms.length?`<span class="pm">${ms.map(m=>MUS[m][0]).join(' · ')}</span>`:''}<small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'}</small></span>${ms.length?`<span class="pf">${figs(ms)}</span>`:''}`})()}</button>`}).join('')+Object.entries(FREE).map(([k,f])=>{const l=lastOf(k);return`<button class="plate${pickType===k?' on':''}" data-a="pick" data-id="${k}" style="${tc(f.c)}" aria-pressed="${pickType===k}"><span class="pt"><b>${f.name}</b><span class="pm">${k==='athle'?'Distance · Nombre · Récup':'Poids · Répétitions · Temps'}</span><small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'} · séance à composer</small></span>${k==='athle'?`<span class="pf">${RUN}</span>`:''}</button>`}).join('')+'</div>';
   const pt=typeOf(pickType)||FREE[pickType];
   h+=`<button class="big" data-a="start" ${pt?'':'disabled'}>${pt?'Lancer '+esc(pt.name):'Choisis une séance'}</button>`;
   return h+'<button class="ghost" data-a="edit">Modifier les séances</button><button class="ghost" data-a="backup">Sauvegarde et export</button>';
