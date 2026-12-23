@@ -1,6 +1,6 @@
 // Carnet de muscu — service worker network-first.
 // Toujours la dernière version en ligne ; le cache ne sert que hors connexion.
-const CACHE = 'muscu-v1';
+const CACHE = 'muscu-v2';
 const ASSETS = [
   './',
   'index.html',
