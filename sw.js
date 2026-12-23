@@ -1,6 +1,6 @@
 // Carnet de muscu — service worker network-first.
 // Toujours la dernière version en ligne ; le cache ne sert que hors connexion.
-const CACHE = 'muscu-v2';
+const CACHE = 'muscu-v3';
 const ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   'icon-192.png',
   'icon-512.png',
   'apple-touch-icon.png',
+  'disque.webp', 'disque-mini.webp',
   'barlow-400.woff2',
   'barlow-500.woff2',
   'barlow-600.woff2',
