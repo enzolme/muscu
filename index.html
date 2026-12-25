@@ -332,15 +332,15 @@ function vHome(){
   let best=null,bd='9999';for(const t of cfg.types){if(!t.ex.length)continue;const l=lastOf(t.id),d=l?l.date:'0000';if(d<bd){bd=d;best=t.id}}
   const types=[...cfg.types].sort((a,b)=>(b.id===best)-(a.id===best));
   let h=`<h1>Séance du jour</h1><p class="sub">${esc(fdate(today))}</p>`;
-  h+=sorted().filter(([,s])=>s.date===today).map(([id,s])=>{const all=s.ex.flatMap(e=>e.sets);return`<button class="resume" data-a="open" data-id="${esc(id)}" style="${tc(s.c)}"><span>Reprendre</span><b>${esc(s.name)}</b><i>${s.ex.reduce((a,e)=>a+nFull(e),0)}/${all.length} séries</i></button>`}).join('');
+  h+=sorted().filter(([,s])=>s.date===today).map(([id,s])=>{const all=s.ex.flatMap(e=>e.sets);return`<button class="resume" data-a="open" data-id="${esc(id)}" style="${tc(s.c)}"><span>Reprendre</span><b>${esc(s.name)}</b><i>${s.min&&!all.length?s.min+' min':`${s.ex.reduce((a,e)=>a+nFull(e),0)}/${all.length} séries`}</i></button>`}).join('');
   if(!cfg.types.length)h+='<p class="hint">Aucune séance définie. Crée-en une avec « Modifier les séances ».</p>';
   h+='<p class="hint2">Touche deux fois une séance pour la lancer.</p><div class="plates">'+types.map(t=>{const l=lastOf(t.id);return`<button class="plate${t.id===best?' hero':''}" data-a="pick" data-id="${esc(t.id)}" style="${tc(t.c)}">${(()=>{const ms=typeMus(t);return`<span class="pt">${t.id===best?'<em class="nx">Prochaine séance</em>':''}<b>${esc(t.name||'Sans nom')}</b>${ms.length?`<span class="pm">${ms.map(m=>MUS[m][0]).join(' · ')}</span>`:''}<small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'}</small></span>${ms.length?`<span class="pf">${figs(ms)}</span>`:''}`})()}</button>`}).join('')+Object.entries(FREE).map(([k,f])=>{const l=lastOf(k);return`<button class="plate" data-a="pick" data-id="${k}" style="${tc(f.c)}"><span class="pt"><b>${f.name}</b><span class="pm">${k==='athle'?'Distance · Nombre · Récup':'Poids · Répétitions · Temps'}</span><small>${l?'Dernière : '+esc(fshort(l.date)):'Jamais faite'} · séance à composer</small></span>${k==='athle'?`<span class="pf">${RUN}</span>`:''}</button>`}).join('')+'</div>';
   return h+'<button class="ghost" data-a="edit">Modifier les séances</button><button class="ghost" data-a="backup">Sauvegarde et export</button><small class="credit">Silhouette du coureur : <a href="https://fr.vecteezy.com/art-vectoriel/71594193-dynamique-silhouette-de-une-sprinter" target="_blank" rel="noopener">Future Stock AI sur Vecteezy</a></small>';
 }
 function vSess(){
   const s=curS();
-  let h=`<div class="shead" style="${tc(s.c)}"><button class="back" data-a="home" aria-label="Retour">‹</button><div><b>${esc(s.name)}</b><span>${esc(fdate(s.date))}</span></div></div>`;
-  if(!s.ex.length)h+=s.free?`<p class="hint">Ajoute ${s.free==='athle'?'ta première course':'ton premier exercice'} ci-dessous.</p>`:'<p class="hint">Cette séance ne contient aucun exercice. Ajoute-en dans « Modifier les séances ».</p>';
+  let h=`<div class="shead" style="${tc(s.c)}"><button class="back" data-a="home" aria-label="Retour">‹</button><div><b>${esc(s.name)}</b><span>${esc(fdate(s.date))}${s.min?` · ${+s.min} min`:''}</span></div></div>`;
+  if(!s.ex.length&&!s.min)h+=s.free?`<p class="hint">Ajoute ${s.free==='athle'?'ta première course':'ton premier exercice'} ci-dessous.</p>`:'<p class="hint">Cette séance ne contient aucun exercice. Ajoute-en dans « Modifier les séances ».</p>';
   h+=bodyPanel(s);
   h+=`<ul class="exl" style="${tc(s.c)}">`+s.ex.map((e,i)=>{const d=nFull(e);return`<li><button data-a="ex" data-i="${i}" class="${d&&d>=e.sets.length?'ok':''}">${(()=>{const m=exMus(e,s.type);return m?fig(MUS[m][1],[m]):''})()}<span class="n">${esc(e.name)}${(()=>{const m=exMus(e,s.type);return m||e.sub?`<span class="ml">${m?MUS[m][0]:''}${e.sub?' · remplace '+esc(e.sub.name):''}</span>`:''})()}</span><span class="p">${e.k==='run'?(d?esc(e.sets.filter(isDone).map(st=>setTxt('run',st).split(' · ')[0]).join(' + ')):'à remplir'):`${d}/${e.sets.length} séries`}</span><span class="chev">›</span></button></li>`}).join('')+'</ul>';
   if(s.free)h+=vAddEx(s);
@@ -486,7 +486,7 @@ function vCal(){
   if(!calSel)return h+'<p class="hint det">Touche un jour coloré pour voir le détail de la séance.</p>';
   const ids=by[calSel]||[];
   if(!ids.length)return h+`<p class="hint det">Pas de séance le ${esc(fdate(calSel))}.</p>`;
-  return h+ids.map(id=>{const s=sess[id];return`<section class="card det"><div class="dhead"><span class="badge" style="${tc(s.c)}">${esc(s.name)}</span><span class="sub" style="margin:0">${esc(fdate(s.date,{weekday:'long',day:'numeric',month:'short'}))}</span></div><ul class="dl">${ordered(s.ex).map(e=>{const d=e.sets.filter(isDone);return`<li><b>${esc(e.name)}${e.sub?` <small class="subtag">à la place de ${esc(e.sub.name)}</small>`:''}</b><span>${d.length?d.map(st=>esc(setTxt(e.k,st))).join(e.k==='run'?' + ':' · '):'Non fait'}</span></li>`}).join('')}</ul><div class="row"><button class="ghost" data-a="open" data-id="${esc(id)}">Ouvrir / modifier</button><button class="ghost danger" data-a="delsess" data-id="${esc(id)}">${confirmKey==='s'+id?'Confirmer ?':'Supprimer'}</button></div></section>`}).join('');
+  return h+ids.map(id=>{const s=sess[id];return`<section class="card det"><div class="dhead"><span class="badge" style="${tc(s.c)}">${esc(s.name)}</span><span class="sub" style="margin:0">${esc(fdate(s.date,{weekday:'long',day:'numeric',month:'short'}))}</span></div><ul class="dl">${s.min?`<li><b>${+s.min} min</b></li>`:''}${ordered(s.ex).map(e=>{const d=e.sets.filter(isDone);return`<li><b>${esc(e.name)}${e.sub?` <small class="subtag">à la place de ${esc(e.sub.name)}</small>`:''}</b><span>${d.length?d.map(st=>esc(setTxt(e.k,st))).join(e.k==='run'?' + ':' · '):'Non fait'}</span></li>`}).join('')}</ul><div class="row"><button class="ghost" data-a="open" data-id="${esc(id)}">Ouvrir / modifier</button><button class="ghost danger" data-a="delsess" data-id="${esc(id)}">${confirmKey==='s'+id?'Confirmer ?':'Supprimer'}</button></div></section>`}).join('');
 }
 
 /* ---------- Objectifs ---------- */
@@ -812,7 +812,16 @@ main.addEventListener('toggle',ev=>{if(ev.target.classList&&ev.target.classList.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAll()});
 addEventListener('pagehide',flushAll);
 
-loadLocal();if(migrate(cfg))saveLocal();
+// Ajout unique : séance « Renforcement boxe » du 25/12/2026 (35 min, sans exercices).
+function addBoxe(){
+  const K='mu:boxe-20261225',d='2026-12-25';
+  try{if(localStorage.getItem(K))return}catch(e){return}
+  const old=Object.entries(sess).find(([,s])=>s.date===d&&s.free==='renfo'&&s.ex.every(e=>norm(e.name)==='renforcement boxe'&&!e.sets.some(isDone)));
+  const id=old?old[0]:d+'_boxe';
+  sess[id]={date:d,type:'renfo',free:'renfo',name:'Renforcement boxe',c:FREE.renfo.c,min:35,started:old&&old[1].started||new Date(2026,11,25,12).getTime(),ex:[]};
+  if(saveLocal())try{localStorage.setItem(K,'1')}catch(e){}
+}
+loadLocal();if(migrate(cfg))saveLocal();addBoxe();
 const h0=location.hash.slice(1);tab=Object.keys(TABH).find(k=>TABH[k]===h0)||'seance';
 if(curId)view='sess';
 render();
